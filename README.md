@@ -1,158 +1,134 @@
 # Home Brain
 
-A local, privacy-first home intelligence system powered by 8 specialized AI agents. All inference runs on-device — no cloud required.
+**A multi-agent home intelligence prototype with a real-time 3D dashboard.**
 
-Built to understand the problem space for real-time home AI: sensor fusion, multi-agent decision making, voice commands, and live 3D visualization.
+Home Brain connects a simulated six-room home to a Redis event bus, specialized AI agents, an interactive Three.js world, and an optional WhatsApp notification bridge. It is a software prototype for studying event-driven monitoring, agent coordination, and human-readable recommendations.
 
-![Architecture](docs/architecture.png)
+![Home Brain architectural cutaway and telemetry dashboard](docs/screenshots/overview.png)
 
-## What it does
+*Screenshot of the running application in Visual Preview. Sensor values are sample data and council responses are scripted in this mode. [Screenshot gallery and provenance](docs/screenshots/README.md).*
 
-Home Brain monitors a home in real time — temperature, motion, smoke, humidity, power, network, cameras — and routes events through a pipeline of specialized AI agents. Each agent watches specific channels, makes decisions, and passes context to the next agent. A final orchestrator approves actions and sends alerts.
+[Architecture](docs/ARCHITECTURE.md) · [Capabilities and boundaries](docs/CAPABILITIES.md) · [Demo guide](docs/DEMO.md) · [Dashboard controls](docs/LIVE_WORLD.md)
 
-**22 real automation use cases including:**
-- HVAC auto-learning (turns AC on when temp exceeds learned setpoint)
-- Energy accumulation + bill estimation in real time
-- PoE network port diagnostics (8-port monitoring, overload detection)
-- Compound perimeter security with electrification status
-- Pet location tracking across rooms
-- Scene management (Movie Night, Sleep, Away, Morning, Security)
-- Freezer temperature anomaly + automatic circuit cutoff
-- Plant moisture alerts with smart switch control
-- Voice command interface ("Hey Jemm, movie night")
+## Explore the dashboard
 
-## Architecture
+| Incident visualization | Scene choreography |
+| --- | --- |
+| ![Simulated kitchen fire in Visual Preview](docs/screenshots/fire-response.png) | ![Movie Night lighting in Visual Preview](docs/screenshots/movie-night.png) |
+| Smoke, heat, and the affected room alongside scripted example responses. | Evening lighting, dimmed lamps, and a sample AC state. |
 
+| Utility monitoring | Network diagnostics |
+| --- | --- |
+| ![Basement water leak in Visual Preview](docs/screenshots/water-leak.png) | ![Eight-port PoE panel in Visual Preview](docs/screenshots/network-health.png) |
+| Floor-level water and room-specific sensor readings. | A simulated overload on PoE port 4 and room circuit states. |
+
+**All gallery images use the labeled Visual Preview.** They demonstrate the interface and scenario behavior; they are not evidence of live model inference or WhatsApp delivery.
+
+## How it works
+
+1. A Python simulator continuously publishes room and infrastructure readings to Redis.
+2. Local triage evaluates relevant anomalies and publishes alerts.
+3. Specialist agents contribute analysis through shared council channels.
+4. The orchestrator collects responses linked to the same alert within a configurable window and produces a recommendation.
+5. FastAPI streams events to the dashboard using Server-Sent Events. The optional Beeper integration sends recommendations to the configured WhatsApp group.
+
+Eight agent roles cover local triage, behavioral analysis, systems diagnosis, automation suggestions, deeper event analysis, a quick second opinion, simulated camera-context assessment, and orchestration. Roles can use cloud routes through OmniRoute or configured local Ollama fallbacks. A displayed role name does not prove that a particular cloud provider answered; agent messages and decision events include the inference source when available.
+
+## What runs today
+
+| Component | Implemented behavior | Prototype boundary |
+| --- | --- | --- |
+| Home simulation | Living room, kitchen, bedroom, basement, garage, and compound | Generated sensor readings; physical devices are future work |
+| Live dashboard | Redis → FastAPI → SSE → browser; room telemetry and council events | Requires the simulation and agent processes for live data |
+| Scenario controls | Fire, intrusion, leaks, power overload, plants, freezer, PoE, and five scenes | Publishes simulated events; live injections can accumulate |
+| AI pipeline | Actual model-call code, local fallback, correlated council collection | Provider access, model availability, and response time depend on local setup |
+| Camera context | Structured simulated scene descriptions analyzed by an LLM | No actual image/video recognition yet |
+| Notifications | Beeper HTTP integration for the configured WhatsApp group | Requires credentials, Beeper, and a reachable destination |
+| Text commands | Typed scene/scenario routing, such as “Hey Jemm, movie night” | Microphone ASR and spoken TTS are future work |
+| HVAC and energy | Threshold-based simulated AC states, cumulative kWh, estimated cost | Adaptive learning and physical actuation are future work |
+
+The [capability matrix](docs/CAPABILITIES.md) maps the original 22 use cases to their current implementation status.
+
+## Try the visual prototype
+
+Requires Python 3.11 or later. This route needs no running Redis, model server, cloud key, or WhatsApp connection.
+
+```bash
+git clone https://github.com/VenuBandi/home-brain.git
+cd home-brain
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m uvicorn world_server:app --host 127.0.0.1 --port 8081
 ```
-Redis pub/sub (home/<room>/<sensor>)
-        │
-        ├── OllamaTriage       local  nemotron-mini    — first responder, sensor anomaly detection
-        ├── CloudFast          cloud  auto/best-fast   — quick second opinion
-        ├── CloudAnalyst       cloud  gemini-3.8-flash — deep pattern analysis
-        ├── VisionAgent        cloud  vision model     — camera frame verification
-        ├── GPTAnalyst         cloud  gpt-4o           — behavioral pattern analysis
-        ├── NvidiaAnalyst      cloud  nemotron-3       — systems + circuit diagnosis
-        ├── MuseAgent          cloud  muse-spark       — routine learning + suggestions
-        └── Orchestrator       cloud  —                — final decision → WhatsApp alert
+
+Open **http://localhost:8081/?preview=1**. Select rooms, rotate the house, try Movie Night, and run the Guided demo. Visual Preview is explicitly labeled and uses sample telemetry and scripted council messages. It sends no scenario commands, inference requests, or WhatsApp messages.
+
+## Run the live simulation and agents
+
+Keep the world-server terminal running. Start Redis and Ollama separately using your normal installation. On macOS, Redis can be started with `brew services start redis`.
+
+For a fresh clone, prepare the environment and download a small local model:
+
+```bash
+cp .env.example .env
+ollama pull nemotron-mini
 ```
 
-All cloud agents fall back to local Ollama (phi4, deepseek-r1:14b) automatically when cloud is unavailable. The system runs fully offline.
+The example configuration uses that model for local triage and as a shared fallback. Set `LOCAL_FALLBACK_MODEL` to another installed model when appropriate. Cloud routes are configured in the agent modules; provider accounts and model access are managed through OmniRoute. Set `OMNIROUTE_KEY` in your private `.env` to enable the gateway.
 
-## Tech stack
+In a second terminal:
+
+```bash
+cd home-brain
+source .venv/bin/activate
+python main.py
+```
+
+Open **http://localhost:8081** and select **Live sensors**. Actual Redis events drive readings and effects, and received council messages appear in the feed. Agent dots indicate messages observed in this page session, not verified service health.
+
+For optional WhatsApp delivery, set `BEEPER_TOKEN` and `AGENT_COUNCIL_CHAT_ID` in `.env`. `python main.py --find-council` looks up the configured group through Beeper. `main.py` sends a startup message when the destination is configured. Decisions record whether the notification transport reported success.
+
+See the [demo guide](docs/DEMO.md) for a short walkthrough and an evidence checklist.
+
+## Engineering details
 
 | Layer | Technology |
-|---|---|
-| Event bus | Redis pub/sub |
-| Local inference | Ollama (phi4, deepseek-r1:14b, nemotron-mini) |
-| Cloud inference | OmniRoute gateway (OpenAI, Gemini, NVIDIA, Muse) |
-| API server | FastAPI + uvicorn |
-| Real-time bridge | Server-Sent Events (SSE) |
-| 3D visualization | Three.js + UnrealBloom post-processing |
-| Alerts | Beeper MCP → WhatsApp |
-| Camera | SimulatedCamera (swap for real RTSP stream) |
+| --- | --- |
+| Simulation and agents | Python, asyncio, typed dataclass messages |
+| Internal events | Redis Pub/Sub |
+| Model access | Ollama and the OpenAI-compatible OmniRoute gateway |
+| API and browser stream | FastAPI, Uvicorn, Server-Sent Events |
+| Dashboard | HTML, CSS, JavaScript, Three.js/WebGL, OrbitControls |
+| Notifications | Async HTTP calls to Beeper Desktop |
 
-## 3D visualization
+The dashboard uses locally vendored Three.js assets and generated materials. No JavaScript build step is needed to run it. Third-party licensing is included under [static/vendor](static/vendor/THREE-LICENSE.txt).
 
-Live 3D world at `http://localhost:8080` — glass rooms with neon wireframe edges, bloom post-processing, animated particle systems for fire and water events, real-time sensor data, and an Auto Demo mode that cycles through all 7 scenarios.
+The orchestrator keeps its Redis subscription responsive while a collection task waits for opinions. Specialist messages carry alert references, repeated responses from the same agent are counted once, and local model calls run outside the asyncio event loop. The default collection window is eight seconds; slow responses arriving after it are not included. See [architecture and event contracts](docs/ARCHITECTURE.md).
 
-## Quickstart
+## Verification and screenshots
 
-**Prerequisites:** Redis, Ollama, Python 3.11+
+Run the Python regression checks:
 
 ```bash
-# 1. Clone and install
-git clone https://github.com/VenuBandi/home-brain
-cd home-brain
-pip install -r requirements.txt
-
-# 2. Start Redis
-brew services start redis   # macOS
-# or: redis-server
-
-# 3. Pull local models
-ollama pull phi4
-ollama pull nemotron-mini
-ollama pull deepseek-r1:14b
-
-# 4. Configure
-cp .env.example .env
-# Edit .env — add API keys if you want cloud agents (optional, local works without them)
-
-# 5. Start the 3D world server
-python3 world_server.py
-
-# 6. Start agents + simulation (new terminal)
-python3 main.py
-
-# 7. Open the live world
-open http://localhost:8080
+python -m unittest discover -s tests -v
 ```
 
-## Scenario injection
+They cover the API/event bridge, portable installer, council collection, alert correlation, local-inference responsiveness, subscription patterns, and notification outcomes. Redis, model calls, and Beeper transports are stubbed in these tests. They do not certify external provider connectivity or delivery on a user's Mac.
 
-Trigger any scenario from the browser UI or directly:
+Optional browser checks and screenshot capture:
 
 ```bash
-curl -X POST http://localhost:8080/inject/fire
-curl -X POST http://localhost:8080/inject/movie_night
-curl -X POST http://localhost:8080/inject/intruder
-curl -X POST http://localhost:8080/inject/poe
+npm ci
+npx playwright install chromium
+npm run test:browser
+npm run screenshots
 ```
 
-Available: `fire`, `intruder`, `power`, `water`, `plant`, `freezer`, `movie_night`, `security`, `away`, `sleep`, `morning`, `poe`
+Node is only needed for these development tools. Set `CHROME_PATH` to an existing Chromium binary or `PYTHON` to the server's Python executable if necessary. The capture script starts a local server, operates the real dashboard in Visual Preview, and saves PNGs plus a provenance manifest. No model or WhatsApp calls are made.
 
-## Agent Council API
+## Current limits and next steps
 
-Any external agent (or AI) can join the council over HTTP:
+Live incident injections retain their simulated sensor states; use separate page sessions when demonstrating independent incidents. Scene injections illustrate device-state events, and the simulator can later publish its own baseline states. Persistent device control, real camera inputs, speech I/O, adaptive HVAC learning, and durable event replay remain development work. Recommendations are displayed for human review.
 
-```bash
-# Post a message to the council
-curl -X POST http://localhost:8080/speak \
-  -H "Content-Type: application/json" \
-  -d '{"agent":"chatgpt","message":"Unusual motion pattern in living room.","type":"observation"}'
-
-# Read the last 20 council messages
-curl http://localhost:8080/messages
-
-# Health check
-curl http://localhost:8080/ping
-```
-
-## Project structure
-
-```
-home-brain/
-├── agents/
-│   ├── base.py              # BaseAgent ABC — watches, on_event(), raise_alert(), say()
-│   ├── ollama_triage.py     # Local first-responder (nemotron-mini)
-│   ├── cloud_analyst.py     # Deep analysis (gemini)
-│   ├── cloud_fast.py        # Quick second opinion
-│   ├── vision_agent.py      # Camera verification
-│   ├── gpt_analyst.py       # Behavioral patterns (gpt-4o)
-│   ├── nvidia_analyst.py    # Systems + circuit diagnosis
-│   ├── muse_agent.py        # Automation suggestions
-│   ├── orchestrator.py      # Final decision + WhatsApp alert
-│   └── inference.py         # OmniRoute → Ollama fallback router
-├── simulation/
-│   ├── world.py             # Full simulated home (22 use cases, 3s tick)
-│   ├── scenarios.py         # Scenario injection functions
-│   ├── sensors.py           # Sensor data models
-│   └── cameras.py           # Simulated camera feed
-├── bus/                     # Redis pub/sub event bus + typed message models
-├── comms/                   # WhatsApp messenger (Beeper MCP)
-├── static/world.html        # Three.js 3D live world (bloom, particles, SSE)
-├── world_server.py          # FastAPI server (SSE, /inject, /speak, /messages)
-└── main.py                  # Entrypoint — wires all agents + simulation
-```
-
-## Design principles
-
-- **Local-first**: OllamaTriage runs fully offline. Cloud agents enhance but are never required.
-- **Event-driven**: Redis pub/sub decouples sensors from agents. Any agent can be added or removed without changing others.
-- **Typed messages**: `AlertEvent` and `CouncilMessage` are Pydantic models — no stringly-typed bus payloads.
-- **No leakage**: Agents receive only information timestamped at or before their decision point.
-- **Graceful degradation**: Every cloud model has an Ollama fallback. The system runs on a laptop with no internet.
-
-## Author
-
-Venu Bandi — github.com/VenuBandi
+**Author:** Venu Bandi

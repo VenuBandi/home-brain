@@ -7,15 +7,21 @@ Then: open http://localhost:8080
 import asyncio
 import json
 import time
+import os
 from collections import deque
 from pathlib import Path
 from typing import Optional
 from pydantic import BaseModel
 import redis.asyncio as aioredis
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.staticfiles import StaticFiles
+from redis.exceptions import RedisError
 from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 app = FastAPI(title="Home Brain Agent Council")
 
@@ -37,7 +43,9 @@ class SpeakRequest(BaseModel):
     type: Optional[str] = "message"   # ping / message / verdict / question
     ref: Optional[str] = ""
 
-HTML_PATH = Path("/Users/venubandi/home-brain/static/world.html")
+BASE_DIR = Path(__file__).resolve().parent
+HTML_PATH = BASE_DIR / "static" / "world.html"
+app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -46,20 +54,38 @@ async def index():
 
 
 @app.get("/events")
-async def events():
+async def events(request: Request):
     async def stream():
-        r = aioredis.Redis(host="localhost", port=6379, decode_responses=True)
+        r = aioredis.Redis(
+            host=os.getenv("REDIS_HOST", "localhost"),
+            port=int(os.getenv("REDIS_PORT", "6379")),
+            decode_responses=True,
+            socket_connect_timeout=3,
+        )
         ps = r.pubsub()
-        await ps.psubscribe("home/*")
         try:
-            async for msg in ps.listen():
+            await ps.psubscribe("home/*")
+            yield 'event: status\ndata: {"status":"connected"}\n\n'
+            while not await request.is_disconnected():
+                msg = await ps.get_message(ignore_subscribe_messages=True, timeout=10)
+                if msg is None:
+                    yield ": heartbeat\n\n"
+                    continue
                 if msg["type"] not in ("message", "pmessage"):
                     continue
+                try:
+                    data = json.loads(msg.get("data", "{}"))
+                except (json.JSONDecodeError, TypeError):
+                    continue
+                if not isinstance(data, dict):
+                    continue
                 channel = msg.get("channel", "")
-                data = msg.get("data", "{}")
-                payload = json.dumps({"channel": channel, "data": json.loads(data)})
+                payload = json.dumps({"channel": channel, "data": data})
                 yield f"data: {payload}\n\n"
+        except RedisError:
+            yield 'event: status\ndata: {"status":"unavailable"}\n\n'
         finally:
+            await ps.aclose()
             await r.aclose()
 
     return StreamingResponse(stream(), media_type="text/event-stream",
@@ -78,11 +104,7 @@ async def inject(scenario: str):
         scenario_scene, scenario_poe_overload,
     )
     bus = RedisBus()
-    await bus.connect()
     cam = SimulatedCamera()
-    from simulation.scenarios import (
-        scenario_scene, scenario_poe_overload,
-    )
     fns = {
         "fire":         lambda: scenario_fire(bus, cam),
         "intruder":     lambda: scenario_intruder(bus, cam),
@@ -98,9 +120,14 @@ async def inject(scenario: str):
         "poe":          lambda: scenario_poe_overload(bus),
     }
     if scenario not in fns:
-        return {"error": "unknown scenario"}
-    await fns[scenario]()
-    await bus.close()
+        raise HTTPException(status_code=404, detail="Unknown scenario")
+    try:
+        await bus.connect()
+        await fns[scenario]()
+    except RedisError as exc:
+        raise HTTPException(status_code=503, detail="Redis unavailable. Start Redis and retry.") from exc
+    finally:
+        await bus.close()
     return {"ok": True, "scenario": scenario}
 
 
@@ -138,5 +165,4 @@ async def ping():
 
 
 if __name__ == "__main__":
-    Path("static").mkdir(exist_ok=True)
     uvicorn.run(app, host="0.0.0.0", port=8080, log_level="warning")

@@ -126,6 +126,8 @@ async def run(scenario: str | None = None):
         world.stop()
         for t in tasks:
             t.cancel()
+        await orchestrator.stop()
+        await asyncio.gather(*tasks, return_exceptions=True)
         try:
             await bus.close()
         except Exception:

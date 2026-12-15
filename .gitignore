@@ -7,3 +7,9 @@ reports/
 *.log
 .venv/
 venv/
+
+node_modules/
+
+dist/
+
+.home-brain-backups/
