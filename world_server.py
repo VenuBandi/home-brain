@@ -1,6 +1,6 @@
 """
 3D World server — pipes Redis events to the browser via SSE.
-Also exposes /speak for cross-AI messaging (ChatGPT, Codex, Gemini, etc.)
+Also exposes /speak for cross-AI messaging (ChatGPT, Claude, Codex, etc.)
 Run:  python3 world_server.py
 Then: open http://localhost:8080
 """
@@ -19,6 +19,9 @@ from redis.exceptions import RedisError
 from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 app = FastAPI(title="Home Brain Agent Council")
 

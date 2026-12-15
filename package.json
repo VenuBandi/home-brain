@@ -1,0 +1,13 @@
+{
+  "name": "home-brain-dashboard-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser checks and reproducible screenshots for the Home Brain prototype",
+  "scripts": {
+    "test:browser": "node tests/world_browser_smoke.cjs",
+    "screenshots": "node tools/capture_dashboard.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
