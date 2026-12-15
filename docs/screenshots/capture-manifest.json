@@ -1,0 +1,67 @@
+{
+  "capture_type": "Browser screenshots of the running application",
+  "mode": "visual-preview",
+  "telemetry": "sample",
+  "council": "scripted",
+  "live_provider_or_whatsapp_evidence": false,
+  "graphics": "Software WebGL; frame rates in images are not Mac benchmarks",
+  "browser": "159.0.8154.59",
+  "source_base_commit": "5c2741ed80c5f81e4336351bfa6425ba81ece4f8",
+  "app_sha256": {
+    "static/world.html": "79be4a257fb383d2ae209565d13b7b01e1617bc46219efd2d877e5f62abc4263",
+    "static/world.css": "c2ca747037648d60e02ba34d0209d78e236810c1469e4cf72481bac1aa5a8742",
+    "static/world.js": "a2cbc62fe28a8dde363e265d6aeaa8eb0dd6e89656ba26018bafc3c7a1290781",
+    "static/world-model.js": "b0dbe54b4bbb36fa46e9faa2f85d8f05ae6e33bdd85cc19939f26a3b4d1ac62d"
+  },
+  "captures": [
+    {
+      "file": "overview.png",
+      "description": "Whole-home architectural cutaway with room telemetry and energy panel.",
+      "mode": "visual-preview",
+      "telemetry": "sample",
+      "council": "scripted",
+      "framing": "viewport"
+    },
+    {
+      "file": "movie-night.png",
+      "description": "Movie Night scene: evening lighting and sample AC/lamp states.",
+      "mode": "visual-preview",
+      "telemetry": "sample",
+      "council": "scripted",
+      "framing": "viewport"
+    },
+    {
+      "file": "fire-response.png",
+      "description": "Kitchen fire visualization with scripted preview council responses.",
+      "mode": "visual-preview",
+      "telemetry": "sample",
+      "council": "scripted",
+      "framing": "viewport"
+    },
+    {
+      "file": "water-leak.png",
+      "description": "Basement leak visualization with sample humidity and water readings.",
+      "mode": "visual-preview",
+      "telemetry": "sample",
+      "council": "scripted",
+      "framing": "viewport"
+    },
+    {
+      "file": "network-health.png",
+      "description": "Eight-port network panel showing the simulated overload on port 4.",
+      "mode": "visual-preview",
+      "telemetry": "sample",
+      "council": "scripted",
+      "framing": "#system-dialog"
+    },
+    {
+      "file": "mobile.png",
+      "description": "Responsive dashboard on a narrow mobile viewport.",
+      "mode": "visual-preview",
+      "telemetry": "sample",
+      "council": "scripted",
+      "framing": "viewport"
+    }
+  ],
+  "errors": []
+}
