@@ -136,6 +136,7 @@ function render(){
   renderSystem();dirty=false;
 }
 function renderSystem(){
+  $('system-dialog').querySelector('.dialog-note').textContent=mode==='preview'?'VISUAL PREVIEW · sample telemetry. This panel illustrates simulated PoE and circuit states.':'The real-time bridge carries sensor readings, council observations and final decisions over Server-Sent Events.';
   $('poe-grid').innerHTML=state.poe.map((load,i)=>'<div class="poe-row"><span>Port '+(i+1)+'</span><div class="poe-track"><div class="poe-fill '+(load>85?'critical':load>70?'warn':'')+'" style="width:'+(load===null?0:Math.max(0,Math.min(load,100)))+'%"></div></div><span>'+(load===null?'—':Math.round(load)+'%')+'</span></div>').join('');
   $('circuit-grid').innerHTML=Object.entries(ROOM_DEFS).filter(([id])=>id!=='compound').map(([id,r])=>detail(r.name,value(id,'smart_switch')===undefined?'Not received':title(value(id,'smart_switch')),value(id,'smart_switch')==='tripped')).join('');
 }

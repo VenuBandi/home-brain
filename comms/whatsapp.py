@@ -7,11 +7,11 @@ Setup:
 2. Set BEEPER_TOKEN and AGENT_COUNCIL_CHAT_ID in your .env
    (get token from: Beeper Desktop → settings → developer → Authorization header)
 """
-import requests
+import httpx
 import os
 
 
-BEEPER_API = "http://localhost:23373"
+BEEPER_API = os.getenv("BEEPER_MCP_URL", "http://localhost:23373").rstrip("/")
 
 
 def _headers() -> dict:
@@ -33,12 +33,11 @@ class WhatsAppMessenger:
             return False
         try:
             # Beeper accepts localChatID (numeric like "11") or full matrix ID
-            resp = requests.post(
-                f"{BEEPER_API}/v1/chats/{self.chat_id}/messages",
-                headers=_headers(),
-                json={"text": text},
-                timeout=10,
-            )
+            async with httpx.AsyncClient(timeout=10) as client:
+                resp = await client.post(
+                    f"{BEEPER_API}/v1/chats/{self.chat_id}/messages",
+                    headers=_headers(), json={"text": text},
+                )
             if resp.status_code in (200, 201):
                 print(f"[whatsapp] ✓ sent ({len(text)} chars)")
                 return True
@@ -51,11 +50,11 @@ class WhatsAppMessenger:
 
 async def find_agent_council():
     """Search Beeper for 'Agent Council' and print the chat ID to set in .env"""
-    resp = requests.get(
-        f"{BEEPER_API}/v1/chats/search?q=Agent+Council",
-        headers=_headers(),
-        timeout=10,
-    )
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.get(
+            f"{BEEPER_API}/v1/chats/search?q=Agent+Council", headers=_headers(),
+        )
+        resp.raise_for_status()
     data = resp.json()
     # Beeper API returns 'items' not 'chats'
     all_chats = data.get("items", data.get("chats", []))

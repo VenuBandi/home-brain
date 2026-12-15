@@ -40,4 +40,5 @@ class GPTAnalyst(BaseAgent):
             to="brain-orchestrator",
             message_type="pattern-analysis",
             content=f"[{source}] {content.strip()}",
+            ref=data.get("alert_id", ""),
         )

@@ -94,14 +94,22 @@ class RedisBus:
         handler: Callable[[str, dict], Awaitable[None]]
     ):
         pubsub = self._redis.pubsub()
-        await pubsub.subscribe(*channels)
-        async for message in pubsub.listen():
-            if message["type"] == "message":
-                try:
-                    data = json.loads(message["data"])
-                    await handler(message["channel"], data)
-                except Exception as e:
-                    print(f"[bus] handler error on {message['channel']}: {e}")
+        patterns = [channel for channel in channels if any(c in channel for c in "*?[")]
+        exact = [channel for channel in channels if channel not in patterns]
+        try:
+            if exact:
+                await pubsub.subscribe(*exact)
+            if patterns:
+                await pubsub.psubscribe(*patterns)
+            async for message in pubsub.listen():
+                if message["type"] in ("message", "pmessage"):
+                    try:
+                        data = json.loads(message["data"])
+                        await handler(message["channel"], data)
+                    except Exception as e:
+                        print(f"[bus] handler error on {message['channel']}: {e}")
+        finally:
+            await pubsub.aclose()
 
     async def close(self):
         if self._redis:

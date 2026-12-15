@@ -19,7 +19,7 @@ class MuseAgent(BaseAgent):
         "home/energy/bill_estimate",
         "home/compound/light_lux",
         "home/*/ac_status",
-        "home/scenes/active",
+        "home/scenes/active_scene",
     ]
 
     async def on_event(self, channel: str, data: dict):
@@ -41,4 +41,5 @@ class MuseAgent(BaseAgent):
             to="all",
             message_type="automation-suggestion",
             content=f"[{source}] {content.strip()}",
+            ref=data.get("alert_id", ""),
         )

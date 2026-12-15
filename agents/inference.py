@@ -3,6 +3,8 @@ Unified inference layer.
 Tries OmniRoute first (cloud, 476 models), falls back to Ollama (local, private).
 This is the right architecture: cloud when available, local when not.
 """
+import asyncio
+import os
 import ollama as _ollama
 from agents.omniroute_client import chat as _omniroute_chat
 
@@ -51,9 +53,9 @@ async def infer(
             pass
 
     # Fallback to Ollama
-    local_model = FALLBACK.get(model, "phi4:latest")
-    prompt = messages[-1]["content"] if messages else ""
-    response = _ollama.chat(
+    local_model = os.getenv("LOCAL_FALLBACK_MODEL") or FALLBACK.get(model, "phi4:latest")
+    response = await asyncio.to_thread(
+        _ollama.chat,
         model=local_model,
         messages=messages,
         options={"temperature": temperature, "num_predict": max_tokens},
