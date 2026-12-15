@@ -7,7 +7,7 @@ from pathlib import Path
 from openai import AsyncOpenAI
 import os
 
-OMNIROUTE_URL  = "http://127.0.0.1:20128/v1"
+OMNIROUTE_URL  = os.getenv("OMNIROUTE_URL", "http://127.0.0.1:20128/v1")
 _KEY_FILE_1    = Path("~/.config/jarvis/omniroute_key").expanduser()
 _KEY_FILE_2    = Path("~/.config/flightops/omniroute_key").expanduser()
 

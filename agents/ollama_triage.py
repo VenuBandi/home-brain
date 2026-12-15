@@ -3,6 +3,8 @@ Fast local triage agent using nemotron-mini:latest (2.7GB).
 Watches all sensor channels. Detects anomalies and raises alerts.
 Runs entirely on-device — no cloud calls, no data leaves the Mac.
 """
+import asyncio
+import os
 import ollama
 from agents.base import BaseAgent
 from bus import RedisBus
@@ -32,7 +34,6 @@ def _parse(text: str) -> dict:
     return result
 
 
-ANOMALY_SENSORS = {"smoke", "water", "motion"}
 THRESHOLD_ABOVE = {
     "temperature":  40.0,    # too hot
     "power_watts":  1500.0,  # overload
@@ -79,7 +80,10 @@ class OllamaTriage(BaseAgent):
                  and value > THRESHOLD_ABOVE[sensor])
         under = (sensor in THRESHOLD_BELOW and isinstance(value, (int, float))
                  and value < THRESHOLD_BELOW[sensor])
-        should_triage = anomaly_flag or sensor in ANOMALY_SENSORS or over or under
+        active_event = sensor in ANOMALY_SENSORS and value in (
+            "detected", "trace", "leak_detected", "disturbed", "triggered", True
+        )
+        should_triage = anomaly_flag or active_event or over or under
 
         if not should_triage:
             return
@@ -88,8 +92,9 @@ class OllamaTriage(BaseAgent):
             data=data, value=value, room=room, sensor=sensor
         )
         try:
-            response = ollama.chat(
-                model="nemotron-mini:latest",
+            response = await asyncio.to_thread(
+                ollama.chat,
+                model=os.getenv("TRIAGE_MODEL", "nemotron-mini:latest"),
                 messages=[{"role": "user", "content": prompt}],
                 options={"temperature": 0.1, "num_predict": 150},
             )

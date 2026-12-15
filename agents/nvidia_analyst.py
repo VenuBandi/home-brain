@@ -42,4 +42,5 @@ class NvidiaAnalyst(BaseAgent):
             to="brain-orchestrator",
             message_type="systems-analysis",
             content=f"[{source}] {content.strip()}",
+            ref=data.get("alert_id", ""),
         )
