@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111b25">
+<title>Home Brain · Living intelligence</title>
+<link rel="stylesheet" href="/static/world.css?v=2">
+</head>
+<body>
+<header class="app-header">
+<a class="brand" href="/" aria-label="Home Brain home"><span class="brand-mark">⌂</span><span>home<span class="brand-light">brain</span><small>LIVING INTELLIGENCE</small></span></a>
+<div class="main-nav"><span class="nav-active">Live world</span><button id="system-button">System health <span class="nav-dot"></span></button></div>
+<div class="header-right"><span class="connection" id="connection"><i></i><span id="connection-text">Connecting to home</span></span><button id="mobile-source" class="compact-control">Preview</button><button id="mobile-system" class="compact-control">Health</button><span class="header-separator"></span><span class="simulation-tag">SIMULATED HOME</span><span class="avatar">VB</span></div>
+</header>
+<aside class="room-sidebar">
+<div class="sidebar-heading"><div><span class="eyebrow">YOUR SPACE</span><h2>The residence</h2></div><span class="count-badge">06</span></div>
+<div class="source-switch" role="group" aria-label="Data source"><button id="live-mode" class="active">Live sensors</button><button id="preview-mode">Visual preview</button></div>
+<p id="source-description" class="muted source-description">Redis events · real agent responses</p>
+<div id="room-list" class="room-list" aria-label="Select a room"></div>
+<div class="sidebar-bottom"><span class="eyebrow">HOME AT A GLANCE</span>
+<div class="home-fact"><span>Perimeter</span><span id="perimeter-status" class="quiet-value">Awaiting data</span></div>
+<div class="home-fact"><span>Pet location</span><span id="pet-location" class="quiet-value">Awaiting data</span></div>
+<div class="home-fact"><span>Active scene</span><span id="active-scene" class="quiet-value">Awaiting data</span></div>
+<div class="home-fact"><span>Events received</span><span id="event-count" class="mono">0</span></div>
+</div></aside>
+<main id="world-area">
+<div class="world-heading"><div><span class="eyebrow">INTERACTIVE DIGITAL TWIN</span><h1>A home, understood.</h1><p>Every room. Every signal. One connected view.</p></div><span class="view-badge"><i></i><span id="view-caption">Architectural cutaway</span></span></div>
+<div id="viewport"><canvas id="world-canvas" aria-label="Interactive furnished house. Drag to orbit, scroll to zoom, select a room."></canvas><div id="room-labels"></div><div id="loading"><span class="loading-house">⌂</span><strong>Opening your home</strong><span>Building the digital twin…</span></div></div>
+<div class="world-toolbar" aria-label="3D view controls">
+<button id="reset-view" title="Return to the whole house">⌂ <span>Home view</span></button><button id="roof-toggle" aria-pressed="false">▱ <span>Roof off</span></button><button id="lighting-toggle">☀ <span>Daylight</span></button><button id="quality-toggle">◈ <span>Balanced</span></button><button id="fullscreen-toggle" aria-label="Toggle fullscreen">⛶</button>
+</div>
+<div class="world-footnote"><span><i class="tiny-dot"></i> <span id="data-age">Waiting for telemetry</span></span><span id="fps">— fps</span><span>Drag to orbit · scroll to zoom</span></div>
+<section class="scenario-dock" aria-label="Demo controls">
+<div class="dock-title"><span class="eyebrow">SEE THE HOME RESPOND</span><button id="tour-button" class="tour-button">▶ Guided demo</button></div>
+<div class="scenario-buttons">
+<button data-scenario="fire"><span class="scenario-icon fire-icon">♨</span>Fire</button><button data-scenario="intruder"><span class="scenario-icon security-icon">◇</span>Intrusion</button><button data-scenario="water"><span class="scenario-icon water-icon">◉</span>Water leak</button><button data-scenario="power"><span class="scenario-icon power-icon">ϟ</span>Power</button><button data-scenario="plant"><span class="scenario-icon plant-icon">♧</span>Plant care</button><button data-scenario="freezer"><span class="scenario-icon freezer-icon">❄</span>Freezer</button><button data-scenario="poe"><span class="scenario-icon network-icon">▥</span>Network</button><button id="reset-preview" title="Reset sample telemetry in visual preview" disabled>↺ Reset</button>
+</div>
+<div class="scene-row"><span>SCENES</span><button data-scenario="movie_night">Movie night</button><button data-scenario="security">Security</button><button data-scenario="away">Away</button><button data-scenario="sleep">Sleep</button><button data-scenario="morning">Morning</button></div>
+</section></main>
+<aside class="insight-sidebar">
+<section class="selected-room">
+<div class="section-line"><span class="eyebrow">ROOM INTELLIGENCE</span><span id="room-health" class="health-pill">Waiting</span></div>
+<h2 id="selected-title">Living room</h2><p id="selected-subtitle" class="muted">Comfort, presence & everyday routines</p>
+<div class="primary-readings"><div><span class="muted">Temperature</span><strong id="selected-temp">—<small>°C</small></strong></div><div><span class="muted">Humidity</span><strong id="selected-humidity">—<small>%</small></strong></div></div>
+<div id="selected-details" class="detail-list"></div></section>
+<section class="energy-section">
+<div class="section-line"><h3>Energy overview</h3><span class="small-label">THIS SESSION</span></div>
+<div class="energy-total"><strong id="energy-kwh">—</strong><span>kWh</span><span class="energy-cost" id="energy-bill">— estimated</span></div>
+<svg class="sparkline" viewBox="0 0 240 34" role="img" aria-label="Recent total power trend"><defs><linearGradient id="energy-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c5ab76" stop-opacity=".22"/><stop offset="100%" stop-color="#c5ab76" stop-opacity="0"/></linearGradient></defs><path id="power-area" fill="url(#energy-fill)"></path><path id="power-line" fill="none" stroke="#c5ab76" stroke-width="1.8" stroke-linecap="round"></path></svg>
+<div class="section-line muted"><span>Current draw</span><span id="current-power" class="mono">— W</span></div></section>
+<section class="council-section">
+<div class="section-line"><h3>Agent council</h3><span id="agents-observed" class="small-label">0 / 8 OBSERVED</span></div><div id="agent-roster" class="agent-roster"></div>
+<div class="council-feed" id="council-feed" aria-live="polite"><div class="feed-empty"><span>◇</span><strong>Listening for the council</strong><p>Agent observations and decisions appear here as they arrive.</p></div></div></section>
+<form id="command-form" class="command-form"><label for="command-input">SCENE COMMAND</label><div><input id="command-input" autocomplete="off" placeholder="Hey Jemm, movie night"><button aria-label="Run scene command">↗</button></div></form></aside>
+<div id="preview-banner" hidden>VISUAL PREVIEW <span>Sample telemetry & scripted responses. No live inference or device control.</span></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="system-dialog"><div class="dialog-heading"><div><span class="eyebrow">INFRASTRUCTURE</span><h2>System health</h2></div><button id="close-system" aria-label="Close system health">×</button></div><p class="muted">Status comes from received telemetry. Agent presence means a message was observed, not a heartbeat guarantee.</p><h3>8-port PoE switch</h3><div id="poe-grid"></div><h3>Room circuits</h3><div id="circuit-grid"></div><div class="dialog-note">The real-time bridge carries sensor readings, council observations and final decisions over Server-Sent Events.</div></dialog>
+<script type="module" src="/static/world.js?v=2"></script>
+</body></html>

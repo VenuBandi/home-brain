@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+reports/
+*.log
+.venv/
+venv/
+
+.home-brain-backups/
