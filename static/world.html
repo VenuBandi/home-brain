@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Home Brain — AI Agent Demo</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000208;color:#c8e0ff;font-family:'Segoe UI',sans-serif;overflow:hidden;}
+#canvas{position:fixed;top:0;left:0;width:100%;height:100%;}
+#hud{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+#topbar{position:fixed;top:0;left:0;right:0;background:rgba(0,2,12,0.85);backdrop-filter:blur(12px);padding:8px 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(0,245,255,0.15);pointer-events:all;flex-wrap:wrap;z-index:10;}
+#topbar h1{font-size:14px;color:#00f5ff;letter-spacing:3px;text-shadow:0 0 20px #00f5ff88;}
+.chip{font-size:9px;color:#22c55e;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:8px;padding:2px 7px;}
+#status{font-size:10px;color:#3a6080;}
+#tick{font-size:9px;color:#1a4060;}
+#autodemo-btn{font-size:10px;padding:4px 12px;border-radius:12px;border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.12);color:#c084fc;cursor:pointer;transition:all .2s;}
+#autodemo-btn:hover{background:rgba(168,85,247,.25);box-shadow:0 0 12px #a855f744;}
+#voice-bar{flex:1;display:flex;align-items:center;gap:6px;min-width:180px;max-width:380px;margin-left:auto;}
+#voice-input{flex:1;background:rgba(0,10,30,0.8);border:1px solid rgba(0,245,255,0.2);border-radius:14px;padding:5px 13px;font-size:11px;color:#c8e8ff;outline:none;transition:border-color .3s;}
+#voice-input:focus{border-color:rgba(0,245,255,0.6);box-shadow:0 0 10px rgba(0,245,255,.15);}
+#voicebtn{padding:5px 13px;border-radius:12px;border:1px solid rgba(0,245,255,.4);background:rgba(0,245,255,.08);color:#00f5ff;cursor:pointer;font-size:11px;}
+#alert-banner{position:fixed;top:46px;left:0;right:0;padding:8px 18px;font-size:12px;font-weight:600;display:none;z-index:9;text-align:center;animation:bpulse 1s infinite;}
+.alert-fire{background:linear-gradient(90deg,rgba(220,40,0,.95),rgba(255,80,20,.95));color:#fff;text-shadow:0 0 10px #ff6030;}
+.alert-intruder{background:linear-gradient(90deg,rgba(200,0,0,.95),rgba(255,20,20,.95));color:#fff;}
+.alert-water{background:linear-gradient(90deg,rgba(0,60,200,.95),rgba(20,100,255,.95));color:#fff;}
+.alert-power{background:linear-gradient(90deg,rgba(160,100,0,.95),rgba(220,160,0,.95));color:#fff;}
+.alert-info{background:linear-gradient(90deg,rgba(0,80,60,.9),rgba(0,120,80,.9));color:#80ffcc;border-bottom:1px solid rgba(0,255,160,.2);}
+@keyframes bpulse{0%,100%{opacity:1}50%{opacity:.82}}
+/* sidebar */
+#sidebar{position:fixed;top:46px;left:0;bottom:90px;width:200px;background:rgba(0,2,12,0.82);backdrop-filter:blur(8px);border-right:1px solid rgba(0,245,255,0.08);padding:8px;overflow-y:auto;pointer-events:all;}
+#sidebar h2{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#00c8ff;margin:4px 0 6px;text-shadow:0 0 8px #00c8ff66;}
+.room-card{background:rgba(0,8,20,0.9);border:1px solid rgba(0,120,200,0.15);border-radius:6px;padding:6px 8px;margin-bottom:5px;transition:border-color .4s,box-shadow .4s;}
+.room-card.alert{border-color:rgba(255,60,60,.6);box-shadow:0 0 10px rgba(255,60,60,.2);}
+.room-card h3{font-size:10px;color:#60a0ff;margin-bottom:3px;text-transform:uppercase;letter-spacing:.5px;}
+.sensor-row{display:flex;justify-content:space-between;font-size:9px;margin:1px 0;}
+.label{color:#1e4060;}.val{color:#7090b0;}.val.anomaly{color:#ff5050;font-weight:700;text-shadow:0 0 6px #ff505066;}
+.ac-on{color:#00e8aa!important;text-shadow:0 0 8px #00e8aa66!important;}
+/* right panels */
+#panels{position:fixed;right:0;top:46px;width:200px;display:flex;flex-direction:column;gap:5px;padding:7px;pointer-events:all;}
+.panel{background:rgba(0,2,12,0.85);backdrop-filter:blur(8px);border:1px solid rgba(0,120,200,0.15);border-radius:7px;padding:8px 11px;}
+.panel h2{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#f59e0b;margin-bottom:5px;text-shadow:0 0 8px #f59e0b55;}
+.poe-row{display:flex;align-items:center;gap:5px;margin:2px 0;font-size:9px;}
+.poe-bar-bg{flex:1;height:3px;background:rgba(255,255,255,.06);border-radius:2px;}
+.poe-bar{height:3px;border-radius:2px;transition:width .6s;}
+.poe-ok{background:#00e87a;box-shadow:0 0 4px #00e87a66;}
+.poe-warn{background:#f59e0b;box-shadow:0 0 4px #f59e0b66;}
+.poe-crit{background:#ef4444;box-shadow:0 0 6px #ef444488;animation:bpulse .6s infinite;}
+.energy-num{font-size:22px;font-weight:700;color:#00f5aa;text-shadow:0 0 16px #00f5aa88;margin:2px 0;}
+.energy-sub{font-size:9px;color:#305060;}
+/* scene panel */
+#scene-panel{position:fixed;bottom:85px;right:0;width:200px;background:rgba(0,2,12,0.85);backdrop-filter:blur(8px);border-left:1px solid rgba(100,60,255,0.15);border-top:1px solid rgba(100,60,255,0.1);padding:8px 11px;pointer-events:all;}
+#scene-panel h2{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#a855f7;margin-bottom:5px;text-shadow:0 0 8px #a855f755;}
+.scene-btns{display:flex;flex-wrap:wrap;gap:4px;}
+.sbtn{padding:4px 8px;border-radius:10px;border:1px solid;font-size:9px;cursor:pointer;transition:all .2s;}
+.sbtn:hover{transform:scale(1.08);filter:brightness(1.4);}
+.s-movie{background:rgba(100,20,180,.15);border-color:#7c3aed;color:#c084fc;}
+.s-sec{background:rgba(200,20,20,.15);border-color:#dc2626;color:#fca5a5;}
+.s-away{background:rgba(37,99,235,.15);border-color:#2563eb;color:#93c5fd;}
+.s-sleep{background:rgba(30,27,110,.15);border-color:#4338ca;color:#a5b4fc;}
+.s-morn{background:rgba(161,98,7,.15);border-color:#d97706;color:#fcd34d;}
+/* council */
+#council{position:fixed;bottom:0;right:200px;left:200px;background:rgba(0,2,12,0.9);backdrop-filter:blur(10px);border-top:1px solid rgba(255,160,30,0.15);padding:7px 14px;pointer-events:all;max-height:88px;overflow-y:auto;}
+#council h2{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#f59e0b;display:inline;margin-right:8px;text-shadow:0 0 8px #f59e0b55;}
+.cmsg{font-size:9px;color:#4a6080;border-left:2px solid rgba(255,160,30,.2);padding-left:5px;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cmsg.decision{color:#00e8aa;border-left-color:#00e8aa;text-shadow:0 0 6px #00e8aa44;}
+.cmsg.gpt{border-left-color:#2dd4bf;color:#99f6e4;}
+.cmsg.nvidia{border-left-color:#84cc16;color:#bef264;}
+.cmsg.muse{border-left-color:#a855f7;color:#d8b4fe;}
+.cmsg.claude{border-left-color:#f97316;color:#fdba74;}
+/* switch panel */
+#switch-panel{position:fixed;left:200px;top:46px;background:rgba(0,2,12,0.82);backdrop-filter:blur(8px);border:1px solid rgba(0,120,200,0.12);border-radius:6px;padding:7px 11px;pointer-events:all;}
+#switch-panel h2{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#00c8ff;margin-bottom:4px;text-shadow:0 0 8px #00c8ff44;}
+.sw-row{display:flex;justify-content:space-between;align-items:center;font-size:9px;gap:14px;margin:2px 0;}
+.sw-on{color:#00e87a;text-shadow:0 0 6px #00e87a55;}
+.sw-off{color:#1a2a3a;}
+.sw-tripped{color:#ef4444;animation:bpulse .7s infinite;text-shadow:0 0 8px #ef444488;}
+/* scenario buttons */
+#scenarios{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:4px;justify-content:center;pointer-events:all;max-width:520px;}
+.btn{padding:5px 12px;border-radius:14px;border:1px solid;font-size:10px;font-weight:600;cursor:pointer;transition:all .2s;}
+.btn:hover{transform:scale(1.07);filter:brightness(1.35);}
+.btn-fire{background:rgba(239,68,68,.12);border-color:#ef4444;color:#fca5a5;}
+.btn-intruder{background:rgba(220,38,38,.12);border-color:#dc2626;color:#fca5a5;}
+.btn-power{background:rgba(234,179,8,.12);border-color:#eab308;color:#fef08a;}
+.btn-water{background:rgba(59,130,246,.12);border-color:#3b82f6;color:#93c5fd;}
+.btn-plant{background:rgba(34,197,94,.12);border-color:#22c55e;color:#86efac;}
+.btn-freeze{background:rgba(125,211,252,.12);border-color:#7dd3fc;color:#bae6fd;}
+.btn-poe{background:rgba(168,85,247,.12);border-color:#a855f7;color:#d8b4fe;}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<div id="topbar">
+  <h1>⬡ HOME BRAIN</h1>
+  <span class="chip">on-device AI</span>
+  <span class="chip" style="color:#a855f7;border-color:rgba(168,85,247,.3);background:rgba(168,85,247,.08);">8 agents</span>
+  <span id="status">connecting...</span>
+  <span id="tick"></span>
+  <button id="autodemo-btn" onclick="toggleAutoDemo()">▶ AUTO DEMO</button>
+  <div id="voice-bar">
+    <input id="voice-input" placeholder='Try: "Hey Jemm, movie night"' onkeydown="voiceKey(event)">
+    <button id="voicebtn" onclick="voiceCmd()">▶</button>
+  </div>
+</div>
+
+<div id="alert-banner"></div>
+
+<div id="sidebar"><h2>Live Rooms</h2><div id="room-cards"></div></div>
+
+<div id="panels">
+  <div class="panel">
+    <h2>⚡ Energy</h2>
+    <div class="energy-num" id="energy-kwh">0.0000</div>
+    <div class="energy-sub">kWh this session</div>
+    <div class="energy-sub" style="margin-top:2px;color:#2a5040">Est. $<span id="energy-bill">0.0000</span></div>
+  </div>
+  <div class="panel">
+    <h2>◈ Network PoE</h2>
+    <div id="poe-grid"></div>
+  </div>
+</div>
+
+<div id="switch-panel">
+  <h2>Smart Switches</h2>
+  <div id="switch-grid"></div>
+</div>
+
+<div id="scene-panel">
+  <h2>⬡ Scenes</h2>
+  <div class="scene-btns">
+    <button class="sbtn s-movie" onclick="inject('movie_night')">🎬 Movie</button>
+    <button class="sbtn s-sec"   onclick="inject('security')">🔒 Security</button>
+    <button class="sbtn s-away"  onclick="inject('away')">🏃 Away</button>
+    <button class="sbtn s-sleep" onclick="inject('sleep')">🌙 Sleep</button>
+    <button class="sbtn s-morn"  onclick="inject('morning')">☀️ Morning</button>
+  </div>
+</div>
+
+<div id="council">
+  <h2>⬡ Agent Council</h2>
+  <div id="council-msgs"></div>
+</div>
+
+<div id="scenarios">
+  <button class="btn btn-fire"     onclick="inject('fire')">🔥 Fire</button>
+  <button class="btn btn-intruder" onclick="inject('intruder')">🚨 Intruder</button>
+  <button class="btn btn-power"    onclick="inject('power')">⚡ Power</button>
+  <button class="btn btn-water"    onclick="inject('water')">💧 Water</button>
+  <button class="btn btn-plant"    onclick="inject('plant')">🌱 Plant</button>
+  <button class="btn btn-freeze"   onclick="inject('freezer')">🧊 Freezer</button>
+  <button class="btn btn-poe"      onclick="inject('poe')">◈ PoE</button>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// ── Renderer ──────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+// ── Scene ─────────────────────────────────────────────────────────────────────
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000208);
+scene.fog = new THREE.FogExp2(0x000208, 0.016);
+
+// ── Camera ────────────────────────────────────────────────────────────────────
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 300);
+camera.position.set(0, 28, 36);
+camera.lookAt(0, 0, 4);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minPolarAngle = 0.1;
+controls.maxPolarAngle = 1.4;
+controls.minDistance = 10;
+controls.maxDistance = 80;
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  bloom.resolution.set(innerWidth, innerHeight);
+});
+
+// ── Post-processing ───────────────────────────────────────────────────────────
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.4, 0.5, 0.75);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ── Lights ────────────────────────────────────────────────────────────────────
+scene.add(new THREE.AmbientLight(0x0a1828, 3));
+const sun = new THREE.DirectionalLight(0x204060, 2);
+sun.position.set(10, 25, 15); sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.near = 0.5; sun.shadow.camera.far = 80;
+sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
+sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
+scene.add(sun);
+
+// Key accent lights
+const keyLight1 = new THREE.PointLight(0x00f5ff, 2, 40); keyLight1.position.set(-15,8,-5); scene.add(keyLight1);
+const keyLight2 = new THREE.PointLight(0xa855f7, 1.5, 35); keyLight2.position.set(15,8,20); scene.add(keyLight2);
+const keyLight3 = new THREE.PointLight(0x22c55e, 1, 25); keyLight3.position.set(0,6,30); scene.add(keyLight3);
+
+// ── Floor ─────────────────────────────────────────────────────────────────────
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(120, 120),
+  new THREE.MeshStandardMaterial({color:0x010508, roughness:0.9, metalness:0.05})
+);
+floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+
+// Neon grid
+const grid = new THREE.GridHelper(100, 50, 0x003344, 0x001a22);
+grid.position.y = 0.01; scene.add(grid);
+
+// Animated hex rings
+const rings = [];
+for(let i=0; i<3; i++){
+  const r = new THREE.Mesh(
+    new THREE.RingGeometry(6+i*8, 6.1+i*8, 64),
+    new THREE.MeshBasicMaterial({color:0x00f5ff, transparent:true, opacity:0.08+i*0.04, side:THREE.DoubleSide})
+  );
+  r.rotation.x = -Math.PI/2; r.position.y = 0.02; scene.add(r); rings.push(r);
+}
+
+// ── Stars ─────────────────────────────────────────────────────────────────────
+{
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(600*3);
+  for(let i=0;i<600;i++){
+    pos[i*3] = (Math.random()-.5)*200;
+    pos[i*3+1] = Math.random()*80+10;
+    pos[i*3+2] = (Math.random()-.5)*200;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({color:0x8899cc,size:0.15,transparent:true,opacity:0.6})));
+}
+
+// ── Room definitions ──────────────────────────────────────────────────────────
+const ROOMS = {
+  living_room:{pos:[-5.5,0,-3], size:[7,3,6],   color:0x001833, edgeColor:0x0088ff, label:'Living Room'},
+  kitchen:    {pos:[ 4,  0,-3], size:[5,3,6],   color:0x001a0d, edgeColor:0x00ff88, label:'Kitchen'},
+  bedroom:    {pos:[-5.5,0, 5], size:[7,2.5,5], color:0x0d0022, edgeColor:0xa855f7, label:'Bedroom'},
+  basement:   {pos:[ 4,  0, 5], size:[5,2,5],   color:0x040410, edgeColor:0x6666ff, label:'Basement'},
+  garage:     {pos:[-5.5,0,13], size:[7,3.5,5], color:0x0d0d00, edgeColor:0xf59e0b, label:'Garage'},
+  compound:   {pos:[ 5,  0,13], size:[9,0.3,8], color:0x040d04, edgeColor:0x22c55e, label:'Compound'},
+};
+
+const roomMeshes={}, roomEdges={}, roomLights={};
+for(const [id,def] of Object.entries(ROOMS)){
+  // Solid glass-like body
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: def.color, roughness:0.3, metalness:0.1,
+    transparent:true, opacity:0.65,
+    transmission:0.1, thickness:0.5,
+  });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...def.size), mat);
+  mesh.position.set(def.pos[0], def.size[1]/2, def.pos[2]);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  scene.add(mesh); roomMeshes[id] = mesh;
+
+  // Glowing edges
+  const edgeMat = new THREE.LineBasicMaterial({color:def.edgeColor, transparent:true, opacity:0.7});
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...def.size)), edgeMat);
+  edges.position.copy(mesh.position); scene.add(edges); roomEdges[id] = edges;
+
+  // Room light
+  const lt = new THREE.PointLight(def.edgeColor, 0, 8);
+  lt.position.set(def.pos[0], def.size[1]+1, def.pos[2]);
+  scene.add(lt); roomLights[id] = lt;
+}
+
+// ── Compound perimeter wall ───────────────────────────────────────────────────
+const wallSegs = [
+  {pos:[-11,0.6,10], size:[0.3,1.2,24]},
+  {pos:[ 11,0.6,10], size:[0.3,1.2,24]},
+  {pos:[ 0, 0.6,-2], size:[22,1.2,0.3]},
+  {pos:[ 0, 0.6,22], size:[22,1.2,0.3]},
+];
+const wallMeshes = [];
+for(const ws of wallSegs){
+  const wm = new THREE.Mesh(
+    new THREE.BoxGeometry(...ws.size),
+    new THREE.MeshPhysicalMaterial({color:0x0a1a0a,roughness:0.8,transparent:true,opacity:0.85})
+  );
+  wm.position.set(...ws.pos); scene.add(wm); wallMeshes.push(wm);
+  const we = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...ws.size)), new THREE.LineBasicMaterial({color:0x00ff44,transparent:true,opacity:0.5}));
+  we.position.set(...ws.pos); scene.add(we);
+}
+const wallGlow = new THREE.PointLight(0x00ff44, 1.2, 35);
+wallGlow.position.set(0,2.5,10); scene.add(wallGlow);
+
+// Gate
+const gate = new THREE.Mesh(new THREE.BoxGeometry(3,1.2,0.3), new THREE.MeshPhysicalMaterial({color:0x0a1a0a,metalness:0.6,roughness:0.3}));
+gate.position.set(-6,0.7,-2); scene.add(gate);
+const gateGlow = new THREE.PointLight(0x00ff88, 1.5, 5); gateGlow.position.set(-6,2,-2); scene.add(gateGlow);
+
+// ── Wall lamps ────────────────────────────────────────────────────────────────
+const lampBulbs=[], lampLights=[];
+for(const lp of [[-10,1.6,-1],[10,1.6,-1],[-10,1.6,21],[10,1.6,21],[0,1.6,-2],[0,1.6,22]]){
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.14,8,8), new THREE.MeshStandardMaterial({color:0xfff4aa,emissive:0xfff4aa,emissiveIntensity:0}));
+  b.position.set(...lp); scene.add(b); lampBulbs.push(b);
+  const l = new THREE.PointLight(0xfff4aa,0,7); l.position.set(lp[0],lp[1]+0.3,lp[2]); scene.add(l); lampLights.push(l);
+}
+
+// ── AC units ──────────────────────────────────────────────────────────────────
+const acMeshes={}, acLights={};
+for(const [room,pos] of Object.entries({living_room:[-9.2,2.5,-3],bedroom:[-9.2,2,5]})){
+  const am = new THREE.Mesh(new THREE.BoxGeometry(1.4,0.35,0.25), new THREE.MeshStandardMaterial({color:0xd0d8f0,roughness:0.3,metalness:0.4}));
+  am.position.set(...pos); scene.add(am); acMeshes[room]=am;
+  const al = new THREE.PointLight(0x00e8cc,0,4); al.position.set(pos[0],pos[1]-.4,pos[2]); scene.add(al); acLights[room]=al;
+}
+
+// ── Pet sphere ────────────────────────────────────────────────────────────────
+const petMat = new THREE.MeshPhysicalMaterial({color:0xd4860a,emissive:0xd4680a,emissiveIntensity:0.4,roughness:0.3,metalness:0.1});
+const petMesh = new THREE.Mesh(new THREE.SphereGeometry(0.28,16,16), petMat);
+petMesh.position.set(-5.5,0.3,-3); scene.add(petMesh);
+const petLight = new THREE.PointLight(0xd4860a,1.5,3); scene.add(petLight);
+// Pet trail
+const trailGeo = new THREE.BufferGeometry();
+const trailPos = new Float32Array(30*3);
+trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3));
+const trailPts = new THREE.Points(trailGeo, new THREE.PointsMaterial({color:0xf59e0b,size:0.08,transparent:true,opacity:0.4}));
+scene.add(trailPts);
+const petHistory = [];
+
+// ── Data flow particles ───────────────────────────────────────────────────────
+const dataFlows = [];
+function spawnDataFlow(fromPos, toPos, color){
+  const count = 20;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count*3);
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({color,size:0.12,transparent:true,opacity:0.8}));
+  scene.add(pts);
+  dataFlows.push({pts,geo,from:fromPos.clone(),to:toPos.clone(),t:0,count,color});
+}
+
+function updateDataFlows(){
+  for(let i=dataFlows.length-1;i>=0;i--){
+    const f=dataFlows[i]; f.t+=0.025;
+    const pos=f.geo.attributes.position.array;
+    for(let j=0;j<f.count;j++){
+      const frac=Math.min(1,f.t-(j/f.count)*0.4);
+      if(frac<=0){pos[j*3]=f.from.x;pos[j*3+1]=f.from.y;pos[j*3+2]=f.from.z;continue;}
+      pos[j*3]=THREE.MathUtils.lerp(f.from.x,f.to.x,frac)+Math.sin(frac*Math.PI*4+j)*.15;
+      pos[j*3+1]=THREE.MathUtils.lerp(f.from.y,f.to.y+3,frac)+Math.sin(frac*Math.PI)*1.5;
+      pos[j*3+2]=THREE.MathUtils.lerp(f.from.z,f.to.z,frac);
+    }
+    f.geo.attributes.position.needsUpdate=true;
+    f.pts.material.opacity=Math.max(0,0.8-f.t*0.4);
+    if(f.t>2){scene.remove(f.pts);f.pts.geometry.dispose();f.pts.material.dispose();dataFlows.splice(i,1);}
+  }
+}
+
+// ── Particles (fire / water) ──────────────────────────────────────────────────
+const particles={};
+function makeFireParticles(roomId){
+  const def=ROOMS[roomId]; if(!def)return;
+  const count=150;
+  const geo=new THREE.BufferGeometry();
+  const pos=new Float32Array(count*3), vel=new Float32Array(count*3), life=new Float32Array(count);
+  for(let i=0;i<count;i++){
+    pos[i*3]=def.pos[0]+(Math.random()-.5)*def.size[0]*.7;
+    pos[i*3+1]=def.size[1]*.3+Math.random()*.8;
+    pos[i*3+2]=def.pos[2]+(Math.random()-.5)*def.size[2]*.7;
+    vel[i*3]=(Math.random()-.5)*.02; vel[i*3+1]=0.03+Math.random()*.05; vel[i*3+2]=(Math.random()-.5)*.02;
+    life[i]=Math.random();
+  }
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({color:0xff4400,size:0.2,transparent:true,opacity:0.9,sizeAttenuation:true}));
+  scene.add(pts);
+  if(particles[roomId])scene.remove(particles[roomId].mesh);
+  particles[roomId]={mesh:pts,vel,life,type:'fire',geo,def,t:0};
+  roomLights[roomId].color.setHex(0xff3300); roomLights[roomId].intensity=4;
+}
+function makeWaterParticles(roomId){
+  const def=ROOMS[roomId]; if(!def)return;
+  const count=80;
+  const geo=new THREE.BufferGeometry();
+  const pos=new Float32Array(count*3);
+  for(let i=0;i<count;i++){pos[i*3]=def.pos[0]+(Math.random()-.5)*def.size[0];pos[i*3+1]=0.04;pos[i*3+2]=def.pos[2]+(Math.random()-.5)*def.size[2];}
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({color:0x3b82f6,size:0.14,transparent:true,opacity:0.8}));
+  scene.add(pts);
+  if(particles[roomId])scene.remove(particles[roomId].mesh);
+  particles[roomId]={mesh:pts,type:'water',geo,def,t:0};
+  roomLights[roomId].color.setHex(0x3b82f6); roomLights[roomId].intensity=2.5;
+}
+function clearParticles(roomId){if(particles[roomId]){scene.remove(particles[roomId].mesh);delete particles[roomId];}}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+const state={};
+for(const id of Object.keys(ROOMS))state[id]={};
+let tickCount=0;
+const councilLog=[];
+const poeState={};
+const switchState={};
+
+// ── SSE ───────────────────────────────────────────────────────────────────────
+const es=new EventSource('/events');
+es.onopen=()=>{const s=document.getElementById('status');s.textContent='live';s.style.color='#00e87a';};
+es.onerror=()=>{const s=document.getElementById('status');s.textContent='disconnected';s.style.color='#ef4444';};
+es.onmessage=(e)=>{
+  const {channel,data}=JSON.parse(e.data);
+  tickCount++; document.getElementById('tick').textContent=`t:${tickCount}`;
+  const parts=channel.split('/'); const room=parts[1]||''; const sensor=parts[2]||'';
+  if(channel.includes('/alerts')) handleAlert(data);
+  else if(channel.includes('/council')||channel.includes('/decisions')) handleCouncil(data,room);
+  else if(room==='energy'){
+    if(sensor==='total_kwh') document.getElementById('energy-kwh').textContent=Number(data.value).toFixed(4);
+    if(sensor==='bill_estimate') document.getElementById('energy-bill').textContent=Number(data.value).toFixed(4);
+  }
+  else if(room==='network'&&sensor.startsWith('poe')) updatePoE(sensor,data);
+  else if(sensor==='smart_switch') updateSwitches(room,data);
+  else if(sensor==='active_scene') updateSceneBanner(data.value);
+  else if(sensor==='ac_status') updateAC(room,data.value==='on');
+  else if(sensor==='lamp_brightness') updateLamps(data.value);
+  else if(sensor==='pet_location') updatePet(data.value);
+  else if(ROOMS[room]){
+    state[room][sensor]={value:data.value,unit:data.unit||'',anomaly:data.anomaly||false};
+    pulseRoom(room);
+  }
+  updateSidebar();
+};
+
+// ── Room pulse on data update ─────────────────────────────────────────────────
+const roomPulse={};
+function pulseRoom(id){
+  roomPulse[id]={t:0};
+}
+
+function updateRoom(id,dt){
+  if(roomPulse[id]){
+    roomPulse[id].t+=dt;
+    const p=roomPulse[id].t;
+    if(p<0.4){
+      const intensity=Math.sin(p/0.4*Math.PI)*1.5;
+      roomLights[id].intensity=Math.max(roomLights[id].intensity,intensity);
+    } else delete roomPulse[id];
+  }
+  const sensors=state[id]||{};
+  const hasSmoke=sensors.smoke?.value==='detected'||sensors.smoke?.value==='trace';
+  const hasWater=sensors.water?.value==='leak_detected';
+  const temp=parseFloat(sensors.temperature?.value)||20;
+  const power=parseFloat(sensors.power_watts?.value)||0;
+  const hasAnomaly=Object.values(sensors).some(s=>s.anomaly);
+  const def=ROOMS[id];
+  if(hasSmoke||temp>50){
+    roomMeshes[id].material.color.setHex(0x3a0a00);
+    roomEdges[id].material.color.setHex(0xff4400);
+    if(!particles[id]||particles[id].type!=='fire') makeFireParticles(id);
+  } else if(hasWater){
+    roomMeshes[id].material.color.setHex(0x000d2a);
+    roomEdges[id].material.color.setHex(0x3b82f6);
+    if(!particles[id]||particles[id].type!=='water') makeWaterParticles(id);
+  } else if(power>2000){
+    roomMeshes[id].material.color.setHex(0x1a1500);
+    roomEdges[id].material.color.setHex(0xeab308);
+    clearParticles(id);
+  } else if(hasAnomaly){
+    roomMeshes[id].material.color.setHex(0x1a0808);
+    roomEdges[id].material.color.setHex(0xef4444);
+    clearParticles(id);
+  } else {
+    roomMeshes[id].material.color.setHex(def.color);
+    roomEdges[id].material.color.setHex(def.edgeColor);
+    if(!roomPulse[id]) roomLights[id].intensity=0.2;
+    clearParticles(id);
+  }
+}
+
+function updateAC(room,on){
+  if(acLights[room]) acLights[room].intensity=on?3:0;
+  if(acMeshes[room]) acMeshes[room].material.color.setHex(on?0x00e8cc:0xd0d8f0);
+}
+function updateLamps(brightness){
+  const frac=brightness/100;
+  lampLights.forEach(l=>l.intensity=frac*3.5);
+  lampBulbs.forEach(b=>b.material.emissiveIntensity=frac*2.5);
+}
+function updatePet(room){
+  const def=ROOMS[room]||ROOMS['living_room'];
+  const nx=def.pos[0]+Math.random()*.6-.3, nz=def.pos[2]+Math.random()*.6-.3;
+  petMesh.position.set(nx,0.28,nz);
+  petLight.position.copy(petMesh.position);
+}
+function handleAlert(data){
+  const banner=document.getElementById('alert-banner');
+  const cat=(data.category||'info').toLowerCase();
+  banner.className=cat==='fire'?'alert-fire':cat==='intruder'?'alert-intruder':cat==='water'?'alert-water':cat==='power'?'alert-power':'alert-info';
+  banner.textContent=`⬡ ${(data.severity||'').toUpperCase()} | ${cat.toUpperCase()} | ${data.room} — ${(data.description||'').slice(0,100)}`;
+  banner.style.display='block'; setTimeout(()=>banner.style.display='none',12000);
+  // spawn data flow from room to council area
+  const def=ROOMS[data.room]; if(def){
+    spawnDataFlow(new THREE.Vector3(def.pos[0],def.size[1],def.pos[2]),new THREE.Vector3(0,2,8),
+      cat==='fire'?0xff4400:cat==='water'?0x3b82f6:cat==='intruder'?0xef4444:0xf59e0b);
+  }
+}
+function handleCouncil(data,_room){
+  const frm=data.from_agent||'?'; const typ=data.message_type||'';
+  const body=(data.content||data.decision||'').slice(0,160);
+  const isDecision=typ==='decision'||!!data.decision;
+  const cls=frm.includes('gpt')?'gpt':frm.includes('nvidia')||frm.includes('nemotron')?'nvidia':frm.includes('muse')?'muse':frm.includes('claude')?'claude':isDecision?'decision':'';
+  councilLog.unshift({frm,typ,body,cls}); councilLog.splice(14);
+  const c=document.getElementById('council-msgs'); c.innerHTML='';
+  for(const m of councilLog){
+    const d=document.createElement('div'); d.className='cmsg '+(m.cls||'');
+    d.textContent=`[${m.frm}] ${m.typ}: ${m.body}`; c.appendChild(d);
+  }
+}
+function updatePoE(sensor,data){
+  poeState[sensor]=data;
+  const grid=document.getElementById('poe-grid'); grid.innerHTML='';
+  for(let p=1;p<=8;p++){
+    const info=poeState[`poe_port_${p}`]||{value:0};
+    const load=parseFloat(info.value)||0;
+    const cls=load>85?'poe-crit':load>70?'poe-warn':'poe-ok';
+    const row=document.createElement('div'); row.className='poe-row';
+    row.innerHTML=`<span style="color:#1e4060;width:28px">P${p}</span><div class="poe-bar-bg"><div class="poe-bar ${cls}" style="width:${load}%"></div></div><span style="width:28px;text-align:right;font-size:9px;color:${load>85?'#ef4444':load>70?'#f59e0b':'#00e87a'}">${load.toFixed(0)}%</span>`;
+    grid.appendChild(row);
+  }
+}
+function updateSwitches(room,data){
+  switchState[room]={status:data.value,anomaly:data.anomaly};
+  const grid=document.getElementById('switch-grid'); grid.innerHTML='';
+  const labels={kitchen:'Kitchen',living_room:'Living Rm',bedroom:'Bedroom',basement:'Basement',compound:'Wall Lamps',garage:'Garage'};
+  for(const [r,label] of Object.entries(labels)){
+    const st=switchState[r]?.status||'on';
+    const cls=st==='tripped'?'sw-tripped':st==='off'?'sw-off':'sw-on';
+    const icon=st==='tripped'?'⚡':st==='off'?'○':'●';
+    const row=document.createElement('div'); row.className='sw-row';
+    row.innerHTML=`<span style="color:#1e4060">${label}</span><span class="${cls}">${icon} ${st}</span>`;
+    grid.appendChild(row);
+  }
+}
+function updateSceneBanner(scene){
+  const msgs={movie_night:'🎬 Movie Night — agents adjusting environment',security:'🔒 Security Mode — perimeter armed',away:'🏃 Away — monitoring only',sleep:'🌙 Sleep — bedroom AC 19°C',morning:'☀️ Morning routine — systems waking up'};
+  if(msgs[scene]){
+    const b=document.getElementById('alert-banner');
+    b.className='alert-info'; b.textContent=`⬡ SCENE: ${msgs[scene]}`; b.style.display='block';
+    setTimeout(()=>b.style.display='none',7000);
+  }
+}
+function updateSidebar(){
+  const c=document.getElementById('room-cards'); c.innerHTML='';
+  for(const [id,def] of Object.entries(ROOMS)){
+    const sensors=state[id]||{};
+    const hasAnom=Object.values(sensors).some(s=>s.anomaly);
+    const card=document.createElement('div'); card.className='room-card'+(hasAnom?' alert':'');
+    let html=`<h3>${def.label}</h3>`;
+    for(const [s,info] of Object.entries(sensors)){
+      let cls='val'+(info.anomaly?' anomaly':'');
+      html+=`<div class="sensor-row"><span class="label">${s.replace(/_/g,' ')}</span><span class="${cls}">${info.value}${info.unit?` ${info.unit}`:''}</span></div>`;
+    }
+    if(!Object.keys(sensors).length) html+='<div class="sensor-row"><span class="label" style="color:#0a1828">waiting...</span></div>';
+    card.innerHTML=html; c.appendChild(card);
+  }
+}
+
+// ── Voice command ─────────────────────────────────────────────────────────────
+window.voiceKey=(e)=>{if(e.key==='Enter')voiceCmd();};
+window.voiceCmd=()=>{
+  const inp=document.getElementById('voice-input'); const cmd=inp.value.toLowerCase(); inp.value='';
+  const map=[['movie','movie_night'],['security','security'],['away','away'],['sleep','sleep'],['morning','morning'],['fire','fire'],['intruder','intruder'],['power','power'],['water','water'],['plant','plant'],['freezer','freezer'],['poe','poe']];
+  for(const [key,sc] of map){
+    if(cmd.includes(key)){
+      inject(sc);
+      const b=document.getElementById('alert-banner');
+      b.className='alert-info'; b.textContent=`⬡ Hey Jemm: activating ${key}…`; b.style.display='block';
+      setTimeout(()=>b.style.display='none',4000); return;
+    }
+  }
+};
+window.inject=async(s)=>{await fetch(`/inject/${s}`,{method:'POST'});};
+
+// ── Auto Demo ─────────────────────────────────────────────────────────────────
+const DEMO_SEQ=[
+  {s:'morning',    label:'☀️ Morning routine activating'},
+  {s:'movie_night',label:'🎬 Movie Night — agents adjusting lights'},
+  {s:'intruder',   label:'🚨 Intruder — AI agents coordinating response'},
+  {s:'fire',       label:'🔥 Fire alert — evacuate + notify'},
+  {s:'water',      label:'💧 Water leak — damage control'},
+  {s:'poe',        label:'◈ PoE overload — network diagnostics'},
+  {s:'sleep',      label:'🌙 Sleep mode — winding down'},
+];
+let _dIdx=0, _dTimer=null;
+window.toggleAutoDemo=()=>{
+  const btn=document.getElementById('autodemo-btn');
+  if(_dTimer){clearTimeout(_dTimer);_dTimer=null;btn.textContent='▶ AUTO DEMO';btn.style.borderColor='rgba(168,85,247,.5)';return;}
+  btn.textContent='⏹ STOP'; btn.style.borderColor='rgba(239,68,68,.6)'; runDemoStep();
+};
+async function runDemoStep(){
+  const step=DEMO_SEQ[_dIdx%DEMO_SEQ.length]; _dIdx++;
+  const b=document.getElementById('alert-banner');
+  b.className='alert-info'; b.textContent=`🤖 AUTO DEMO: ${step.label}`; b.style.display='block';
+  setTimeout(()=>b.style.display='none',5000);
+  await inject(step.s);
+  _dTimer=setTimeout(runDemoStep,8000);
+}
+
+// ── Init defaults ─────────────────────────────────────────────────────────────
+updatePoE('poe_port_1',{value:0}); updateSidebar();
+['kitchen','living_room','bedroom','basement','garage','compound'].forEach(r=>updateSwitches(r,{value:'on',anomaly:false}));
+
+// ── Animation loop ────────────────────────────────────────────────────────────
+let last=performance.now();
+let wallT=0,ringT=0,petT=0;
+const councilPos=new THREE.Vector3(0,2,8);
+
+function animate(){
+  requestAnimationFrame(animate);
+  const now=performance.now(); const dt=(now-last)/1000; last=now;
+  controls.update();
+
+  // Wall glow pulse
+  wallT+=dt;
+  wallGlow.intensity=0.8+Math.sin(wallT*1.5)*0.4;
+  wallGlow.color.setHSL(0.35+Math.sin(wallT*.4)*.03, 1, .5);
+
+  // Hex rings rotation + fade
+  ringT+=dt;
+  rings.forEach((r,i)=>{r.rotation.z+=dt*(0.05+i*0.03);r.material.opacity=0.06+Math.sin(ringT+i*2)*.04;});
+
+  // Pet bounce + trail
+  petT+=dt;
+  petMesh.position.y=0.28+Math.abs(Math.sin(petT*1.4))*.35;
+  petLight.position.copy(petMesh.position);
+  petHistory.unshift(petMesh.position.clone());
+  if(petHistory.length>10)petHistory.pop();
+  const trailArr=trailPts.geometry.attributes.position.array;
+  for(let i=0;i<10;i++){const p=petHistory[i]||petMesh.position;trailArr[i*3]=p.x;trailArr[i*3+1]=p.y-.1;trailArr[i*3+2]=p.z;}
+  trailPts.geometry.attributes.position.needsUpdate=true;
+
+  // Update rooms
+  for(const id of Object.keys(ROOMS)) updateRoom(id,dt);
+
+  // Fire particles
+  for(const [,p] of Object.entries(particles)){
+    if(p.type==='fire'){
+      const pos=p.geo.attributes.position.array; p.t+=dt;
+      for(let i=0;i<pos.length/3;i++){
+        pos[i*3+1]+=p.vel[i*3+1]; pos[i*3]+=p.vel[i*3]+Math.sin(p.t*3+i)*.006; pos[i*3+2]+=p.vel[i*3+2];
+        if(pos[i*3+1]>p.def.size[1]+3.5){pos[i*3]=p.def.pos[0]+(Math.random()-.5)*p.def.size[0]*.65;pos[i*3+1]=p.def.size[1]*.3;pos[i*3+2]=p.def.pos[2]+(Math.random()-.5)*p.def.size[2]*.65;}
+      }
+      p.geo.attributes.position.needsUpdate=true;
+      p.mesh.material.color.setHSL(0.04+Math.sin(p.t*4)*.02,1,.5);
+    }
+  }
+
+  // Data flows
+  updateDataFlows();
+
+  composer.render();
+}
+animate();
+</script>
+</body>
+</html>
