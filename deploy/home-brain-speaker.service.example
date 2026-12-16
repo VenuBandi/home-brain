@@ -1,0 +1,19 @@
+# Example only: provision the user, hardware audio access, models, and these paths first.
+[Unit]
+Description=Home Brain local voice speaker
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=homebrain
+WorkingDirectory=/opt/home-brain
+EnvironmentFile=/etc/home-brain/speaker.env
+ExecStart=/opt/home-brain/.venv/bin/python -m speaker --config /etc/home-brain/speaker.json listen --wake-model /etc/home-brain/models/hey_jemm.onnx
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
