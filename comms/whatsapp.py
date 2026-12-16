@@ -28,6 +28,8 @@ class WhatsAppMessenger:
             print("[whatsapp] WARNING: AGENT_COUNCIL_CHAT_ID not set")
 
     async def send(self, text: str) -> bool:
+        if os.getenv("ENABLE_WHATSAPP", "true").strip().lower() in {"0", "false", "no", "off"}:
+            return False
         if not self.chat_id:
             print(f"[whatsapp] NO CHAT ID — message:\n{text}")
             return False
