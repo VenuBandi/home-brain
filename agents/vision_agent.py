@@ -32,13 +32,19 @@ class VisionAgent(BaseAgent):
     name = "vision-agent"
     watches = [CH_ALERT]
 
-    def __init__(self, bus: RedisBus, camera: SimulatedCamera):
+    def __init__(self, bus: RedisBus, camera: SimulatedCamera | None):
         super().__init__(bus)
         self.camera = camera
 
     async def on_event(self, channel: str, data: dict):
         severity = data.get("severity", "LOW")
         if severity not in ("MEDIUM", "HIGH", "CRITICAL"):
+            return
+
+        if self.camera is None:
+            await self.say(to="brain-orchestrator",message_type="verdict",
+                content="Camera assessment unavailable: no physical camera adapter is configured. No visual confirmation was performed.",
+                ref=data.get("alert_id", ""))
             return
 
         room = data.get("room", "living_room")
