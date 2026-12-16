@@ -10,6 +10,21 @@ Home Brain connects a simulated six-room home to a Redis event bus, specialized 
 
 [Architecture](docs/ARCHITECTURE.md) · [Capabilities and boundaries](docs/CAPABILITIES.md) · [Demo guide](docs/DEMO.md) · [Dashboard controls](docs/LIVE_WORLD.md)
 
+## Local speaker prototype
+
+The optional [local speaker runtime](docs/SPEAKER.md) adds push-to-talk audio,
+Whisper/Piper speech-service adapters, named-device commands and scenes, a real
+Home Assistant control adapter with device-state readback, and spoken council
+recommendations. `python3 -m speaker text "Hey Jemm, movie night"` runs the
+explicitly labeled, persistent software demo without speech models or devices.
+Acoustic wake-word mode requires a supplied trained model. This is Home Brain
+prototype software for a Mac/Linux home hub, not Jemm Arc firmware.
+
+For physical sensor inputs, use `main.py --no-simulation` with the configured
+Home Assistant sensor relay. Local-only model routing and offline notification
+settings are documented in the speaker guide. Physical microphones, actual
+speech models, and installed appliances still require on-device validation.
+
 ## Explore the dashboard
 
 | Incident visualization | Scene choreography |
@@ -44,7 +59,7 @@ Eight agent roles cover local triage, behavioral analysis, systems diagnosis, au
 | AI pipeline | Actual model-call code, local fallback, correlated council collection | Provider access, model availability, and response time depend on local setup |
 | Camera context | Structured simulated scene descriptions analyzed by an LLM | No actual image/video recognition yet |
 | Notifications | Beeper HTTP integration for the configured WhatsApp group | Requires credentials, Beeper, and a reachable destination |
-| Text commands | Typed scene/scenario routing, such as “Hey Jemm, movie night” | Microphone ASR and spoken TTS are future work |
+| Voice/text commands | Typed dashboard routing; optional local speaker with microphone capture, ASR/TTS adapters, scenes and Home Assistant control | Speech models, custom wake weights and physical devices need installation and field testing |
 | HVAC and energy | Threshold-based simulated AC states, cumulative kWh, estimated cost | Adaptive learning and physical actuation are future work |
 
 The [capability matrix](docs/CAPABILITIES.md) maps the original 22 use cases to their current implementation status.

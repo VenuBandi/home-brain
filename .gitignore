@@ -13,3 +13,11 @@ node_modules/
 dist/
 
 .home-brain-backups/
+
+# Per-home device configuration, audio recordings, and local speaker state
+speaker.local.json
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+speaker/models/
+speaker/recordings/
