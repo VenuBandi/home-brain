@@ -1,0 +1,5 @@
+-r requirements.txt
+numpy>=1.26
+sounddevice>=0.5
+# Optional acoustic wake detector: install openwakeword separately in a compatible
+# environment after reading docs/SPEAKER.md. No custom Hey Jemm model is bundled.
