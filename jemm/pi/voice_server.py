@@ -29,6 +29,29 @@ from speaker.schema import load_settings
 log = logging.getLogger("jemm.voice")
 
 # ---------------------------------------------------------------------------
+# General chat via Ollama (fallback for non-home-control input)
+# ---------------------------------------------------------------------------
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "nemotron-mini")
+
+async def _chat_fallback(text: str) -> str:
+    """Call Ollama for general questions. Returns reply text."""
+    import httpx
+    payload = {
+        "model": OLLAMA_MODEL,
+        "stream": False,
+        "messages": [
+            {"role": "system", "content": "You are Jemm, a helpful home assistant. Be concise."},
+            {"role": "user", "content": text},
+        ],
+    }
+    async with httpx.AsyncClient(timeout=30, trust_env=False) as client:
+        r = await client.post(f"{OLLAMA_URL}/api/chat", json=payload)
+        r.raise_for_status()
+        return r.json()["message"]["content"].strip()
+
+
+# ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
 SAMPLE_RATE = 16000
@@ -223,8 +246,25 @@ async def text_command(request: Request, body: dict) -> JSONResponse:
     rid = _request_id(request)
     try:
         result = await _engine.handle(text, rid)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc))
+        # Unknown/failed commands fall through to general chat
+        if result.get("status") in ("failed",) and result.get("intent") != "unknown":
+            raise ValueError("unrecognised")
+    except ValueError:
+        # Not a home command — route to general chat
+        try:
+            reply = await _chat_fallback(text)
+        except Exception as exc:
+            log.warning("ollama fallback failed: %s", exc)
+            raise HTTPException(503, "General chat unavailable; check Ollama is running")
+        return JSONResponse({
+            "request_id": rid,
+            "transcript": text,
+            "response": reply,
+            "source": "llm",
+            "status": "completed",
+            "action": None,
+            "replayed": False,
+        })
     return JSONResponse(_build_response(result, text, rid))
 
 
