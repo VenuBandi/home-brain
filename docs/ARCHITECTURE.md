@@ -2,7 +2,11 @@
 
 Home Brain separates simulated devices, asynchronous event transport, model
 inference, recommendations, and visualization. The current inputs come from a
-software simulation; the event bus and application integrations are real code.
+software simulation by default; the event bus and application integrations are real code.
+The optional [speaker runtime](SPEAKER.md) adds a physical Home Assistant sensor
+relay, named-device control with readback, and local speech adapters. Run the
+council with `--no-simulation` when using that relay. Camera assessment reports
+unavailable in this mode until a physical camera integration is implemented.
 
 ```mermaid
 flowchart TB

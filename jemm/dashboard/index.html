@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f2">
+  <title>Jemm · Home Brain</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#overview" aria-label="Jemm home"><span class="brand-mark">j<span></span></span><span>jemm<span class="brand-caption">HOME BRAIN</span></span></a>
+    <div class="sidebar-label">YOUR SPACE</div>
+    <nav aria-label="Main navigation">
+      <a class="nav-item selected" href="#overview"><span aria-hidden="true">⌂</span> Overview <span class="nav-dot"></span></a>
+      <a class="nav-item" href="#activity"><span aria-hidden="true">≋</span> Activity</a>
+      <button class="nav-item" id="connection-nav"><span aria-hidden="true">⌘</span> Connection</button>
+    </nav>
+    <div class="sidebar-footer"><span class="small-orb"></span><div>Your assistant.<br><strong>Your home.</strong></div><span class="prototype">PROTOTYPE</span></div>
+  </aside>
+
+  <main id="overview">
+    <header class="topbar"><span class="breadcrumb">My home <span>/</span> Overview</span><div class="topbar-right"><span class="date" id="today"></span><span class="avatar" aria-label="Venu">V</span></div></header>
+    <section class="page-heading"><div><div class="eyebrow">A LITTLE MORE EASE, EVERY DAY</div><h1>Welcome home, Venu<span>.</span></h1><p>One place to talk to your home and see what happens next.</p></div><button class="connection-pill" id="connection-check"><span class="status-dot"></span><span id="connection-status">Not checked</span><span aria-hidden="true">↗</span></button></section>
+
+    <div class="device-tabs" role="tablist" aria-label="Home devices">
+      <button id="tab-tv" class="device-tab" role="tab" aria-controls="panel-tv" aria-selected="true" tabindex="0" data-device="tv"><span aria-hidden="true">▣</span> TV</button>
+      <button id="tab-humidifier" class="device-tab" role="tab" aria-controls="panel-humidifier" aria-selected="false" tabindex="-1" data-device="humidifier"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"/></svg> Humidifier</button>
+    </div>
+
+    <section id="panel-tv" class="device-panel" role="tabpanel" aria-labelledby="tab-tv" tabindex="0">
+    <div class="workspace">
+      <section class="assistant-card" aria-labelledby="assistant-title">
+        <div class="card-top"><span class="section-label"><span class="live-dot"></span> YOUR TV ASSISTANT</span><span class="tag">Text control</span></div>
+        <div class="assistant-center"><div class="orb-wrap" aria-hidden="true"><div class="orb-halo"></div><div class="orb"><div class="orb-shine"></div><div class="eyes"><i></i><i></i></div></div><span class="orbit-star">✧</span></div><h2 id="assistant-title">Ready when you are.</h2><p id="assistant-description">Tell Jemm what you’d like to do.</p></div>
+        <form id="command-form"><label class="sr-only" for="command-input">Your command</label><div class="command-field"><span class="input-spark" aria-hidden="true">✦</span><input id="command-input" name="command" maxlength="1000" autocomplete="off" placeholder="Ask Jemm to open Netflix…" required><button class="send-button" id="send-button" type="submit" aria-label="Send command"><span aria-hidden="true">↑</span></button></div><div class="input-footer"><span>Press Enter to send</span><span><span class="tiny-dot"></span> No automatic retries</span></div></form>
+        <div class="feedback" id="feedback" role="status" aria-live="polite">Commands will appear in your activity below.</div>
+      </section>
+
+      <div class="side-cards">
+        <section class="media-card" aria-labelledby="media-title"><div class="card-top"><span class="section-label">TV & MEDIA</span><span class="media-icon" aria-hidden="true">▣</span></div><div class="tv-scene" aria-hidden="true"><div class="tv-screen"><span>N</span><div class="tv-glow"></div></div><div class="tv-stand"></div></div><div class="media-bottom"><div><h2 id="media-title">A little downtime.</h2><p>Get your next watch started.</p></div><button id="netflix-preset" class="round-arrow" aria-label="Prepare open Netflix command">↗</button></div><div class="media-note"><span></span> TV playback isn’t reported yet</div></section>
+        <section class="voice-card"><div class="voice-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg></div><div><h3>Voice comes next.</h3><p>Local microphone control isn’t connected to this dashboard yet. Text commands are ready to try.</p></div><span class="tag">Not connected</span></section>
+      </div>
+    </div>
+
+    <section class="quick-section" aria-labelledby="quick-title"><div class="section-heading"><h2 id="quick-title">A quick start</h2><span>Choose one, then send</span></div><div class="quick-grid"><button class="quick-action" data-command="open netflix"><span class="quick-icon netflix-icon">N</span><div><strong>Open Netflix</strong><span>Prepare a TV command</span></div><span class="quick-arrow">↗</span></button><button class="quick-action" data-command="wake"><span class="quick-icon wake-icon">✦</span><div><strong>Wake Jemm</strong><span>Prepare a wake request</span></div><span class="quick-arrow">↗</span></button><button class="quick-action" id="custom-command"><span class="quick-icon custom-icon">⌨</span><div><strong>Your own request</strong><span>Type a command for Jemm</span></div><span class="quick-arrow">↗</span></button></div></section>
+    </section>
+
+    <section id="panel-humidifier" class="device-panel" role="tabpanel" aria-labelledby="tab-humidifier" tabindex="0" hidden>
+      <div class="humidifier-layout">
+        <section class="humidifier-card" aria-labelledby="humidifier-title">
+          <div class="card-top"><span class="section-label">AIR & COMFORT</span><span class="tag">Setup needed</span></div>
+          <div class="humidifier-center"><div class="humidifier-illustration" aria-hidden="true"><div class="humidifier-lid"></div><div class="humidifier-body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"/></svg><span></span></div><div class="humidifier-shadow"></div></div><h2 id="humidifier-title">A space for your humidifier.</h2><p>Connect your device to see humidity<br>and control it here.</p><button id="humidifier-setup" class="primary-button">Set up humidifier <span aria-hidden="true">↗</span></button></div>
+          <div class="humidifier-note"><span class="tiny-dot"></span> No humidifier commands have been connected.</div>
+        </section>
+        <section class="humidifier-controls" aria-labelledby="humidifier-controls-title">
+          <div class="card-top"><h2 id="humidifier-controls-title">Device controls</h2><span class="tag">Not connected</span></div>
+          <div class="humidity-reading"><span>Room humidity</span><strong>— <small>%</small></strong><p>No sensor reading available</p></div>
+          <div class="humidifier-control-row"><div><strong>Power</strong><span>Device state unknown</span></div><div class="power-actions" role="group" aria-label="Humidifier power"><button disabled aria-label="Humidifier power on">On</button><button disabled aria-label="Humidifier power off">Off</button></div></div>
+          <div class="humidifier-control-row humidifier-mode-row"><div><label for="humidifier-mode"><strong>Mode</strong></label><span>Current mode: <span id="humidifier-current-mode" aria-live="polite">Not reported</span></span></div><select id="humidifier-mode" disabled aria-describedby="humidifier-mode-note"><option value="">Modes not connected</option></select></div>
+          <p class="mode-note" id="humidifier-mode-note">Available modes depend on your humidifier model.</p>
+          <div class="humidifier-control-row"><div><strong>Mist / humidification</strong><span id="humidifier-mist-state">Mist state unknown</span></div><div class="power-actions" role="group" aria-label="Humidifier mist"><button disabled aria-label="Humidifier mist on">On</button><button disabled aria-label="Humidifier mist off">Off</button></div></div>
+          <div class="humidifier-control-row"><div><strong>Device light</strong><span id="humidifier-light-state">Light state unknown</span></div><div class="power-actions" role="group" aria-label="Humidifier device light"><button disabled aria-label="Humidifier device light on">On</button><button disabled aria-label="Humidifier device light off">Off</button></div></div>
+          <div class="humidifier-control-row"><div><strong>Target humidity</strong><span>Available after setup</span></div><span class="unavailable-value">—</span></div>
+          <p class="humidifier-control-note">Power, mist and device light are separate controls. Readings and controls become available when the device is connected.</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="activity-section" id="activity" aria-labelledby="activity-title"><div class="section-heading"><div><h2 id="activity-title">Recent activity <span class="count" id="activity-count">0</span></h2><p>What you asked, and what the service reported.</p></div><button class="text-button" id="clear-activity" disabled>Clear history</button></div><div class="activity-list" id="activity-list"><div class="empty-activity" id="empty-activity"><span aria-hidden="true">≋</span><div><strong>A fresh start.</strong><p>Your requests will show up here. Nothing runs until you send it.</p></div></div></div><p class="activity-footnote">History stays in this tab. “Accepted” means the service received the request; it doesn’t confirm a device action.</p></section>
+    <footer class="page-footer"><span><span class="footer-mark">✦</span> Built for your everyday.</span><span>Home Brain · Venu’s prototype</span></footer>
+  </main>
+</div>
+<dialog id="connection-dialog" aria-labelledby="connection-title"><div class="dialog-header"><h2 id="connection-title">Your connection</h2><button id="close-connection" class="close-button" aria-label="Close connection details">×</button></div><p>Jemm’s web service receives your commands. Device state and local voice aren’t connected to this dashboard yet.</p><label for="endpoint-display">Command service</label><input id="endpoint-display" readonly value="/command"><div class="connection-detail"><strong>Response visibility</strong><span>Request acknowledgment</span></div><div class="connection-detail"><strong>Device readback</strong><span>Not available</span></div><div class="connection-detail"><strong>Microphone</strong><span>Not connected</span></div><p class="dialog-note">No browser speech recognition is started. A connection check reads the web service without issuing a command.</p><button id="dialog-check" class="primary-button">Check connection</button></dialog>
+<dialog id="humidifier-dialog" aria-labelledby="humidifier-dialog-title"><div class="dialog-header"><h2 id="humidifier-dialog-title">Humidifier setup</h2><button id="close-humidifier" class="close-button" aria-label="Close humidifier setup">×</button></div><p>The humidifier tab is ready. Connecting a real device needs its brand, model, and a supported control method.</p><p>Share the brand, model and mode names with us before setup. Then we can connect power, the current mode, mist on/off and the device’s own light, with state readings where supported.</p><p class="dialog-note">Opening this panel does not pair a device or send a command.</p></dialog>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

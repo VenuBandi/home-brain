@@ -1,0 +1,51 @@
+{
+  "mode": "demo",
+  "wake_phrase": "hey jemm",
+  "devices": {
+    "living_room_lights": {
+      "name": "Living room lights",
+      "aliases": ["living room light", "lounge lights"],
+      "domain": "light", "entity_id": "light.living_room"
+    },
+    "bedroom_lights": {
+      "name": "Bedroom lights", "aliases": ["bedroom light"],
+      "domain": "light", "entity_id": "light.bedroom"
+    },
+    "bedroom_fan": {
+      "name": "Bedroom fan", "aliases": ["bedroom ceiling fan"],
+      "domain": "fan", "entity_id": "fan.bedroom"
+    },
+    "living_room_thermostat": {
+      "name": "Living room thermostat", "aliases": ["living room temperature", "living room ac"],
+      "domain": "climate", "entity_id": "climate.living_room",
+      "minimum_temperature": 16, "maximum_temperature": 30
+    }
+  },
+  "scenes": {
+    "movie night": [
+      {"target": "living_room_lights", "operation": "brightness", "value": 15},
+      {"target": "living_room_thermostat", "operation": "temperature", "value": 23}
+    ],
+    "sleep": [
+      {"target": "living_room_lights", "operation": "off"},
+      {"target": "bedroom_lights", "operation": "off"}
+    ],
+    "morning": [
+      {"target": "living_room_lights", "operation": "brightness", "value": 80},
+      {"target": "bedroom_lights", "operation": "brightness", "value": 60}
+    ]
+  },
+  "sensors": [
+    {"entity_id": "sensor.kitchen_temperature", "room": "kitchen", "sensor_type": "temperature", "unit": "°C", "above": 40},
+    {"entity_id": "sensor.kitchen_power", "room": "kitchen", "sensor_type": "power_watts", "unit": "W", "above": 1500},
+    {"entity_id": "binary_sensor.kitchen_smoke", "room": "kitchen", "sensor_type": "smoke", "unit": "event", "active_value": "detected"},
+    {"entity_id": "binary_sensor.basement_leak", "room": "basement", "sensor_type": "water", "unit": "event", "active_value": "leak_detected"}
+  ],
+  "asr_url": "http://127.0.0.1:8081",
+  "tts_url": "http://127.0.0.1:5000",
+  "home_assistant_url": "http://127.0.0.1:8123",
+  "ollama_url": "http://127.0.0.1:11434",
+  "planner_model": null,
+  "confirmation_seconds": 3,
+  "state_path": "~/.home-brain/speaker/state.sqlite3"
+}

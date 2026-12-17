@@ -7,6 +7,8 @@ import asyncio
 import os
 import ollama
 from agents.base import BaseAgent
+from agents.local_policy import enforce_local_inference, local_inference_only
+from agents.inference import local_chat
 from bus import RedisBus
 
 
@@ -92,12 +94,17 @@ class OllamaTriage(BaseAgent):
             data=data, value=value, room=room, sensor=sensor
         )
         try:
-            response = await asyncio.to_thread(
-                ollama.chat,
-                model=os.getenv("TRIAGE_MODEL", "nemotron-mini:latest"),
-                messages=[{"role": "user", "content": prompt}],
-                options={"temperature": 0.1, "num_predict": 150},
-            )
+            model = os.getenv("TRIAGE_MODEL", "nemotron-mini:latest")
+            enforce_local_inference(model)
+            if local_inference_only():
+                response=await local_chat(model,[{"role":"user","content":prompt}],150,.1)
+            else:
+                response = await asyncio.to_thread(
+                    ollama.chat,
+                    model=model,
+                    messages=[{"role": "user", "content": prompt}],
+                    options={"temperature": 0.1, "num_predict": 150},
+                )
             parsed = _parse(response["message"]["content"])
             verdict = parsed.get("VERDICT", "NORMAL")
 
